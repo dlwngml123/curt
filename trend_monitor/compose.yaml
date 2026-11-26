@@ -1,0 +1,16 @@
+services:
+  monitor:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8765:8765"
+    environment:
+      TREND_MODE: live
+      YOUTUBE_API_KEY: "${YOUTUBE_API_KEY:?Set YOUTUBE_API_KEY for live collection}"
+      TREND_ADMIN_TOKEN: "${TREND_ADMIN_TOKEN:?Set TREND_ADMIN_TOKEN for review access}"
+      YOUTUBE_SEARCH_BUDGET: "${YOUTUBE_SEARCH_BUDGET:-90}"
+      TREND_ANALYTICS_APPROVED: "${TREND_ANALYTICS_APPROVED:-0}"
+    volumes:
+      - snapshots:/data
+volumes:
+  snapshots:

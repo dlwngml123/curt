@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4ee">
+  <title>음악/경제금융 YouTube 트렌드 및 참여 분석 서비스</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="frame masthead-inner">
+      <a class="brand" href="#trends" aria-label="음악/경제금융 YouTube 트렌드 및 참여 분석 서비스"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand-copy"><strong>음악/경제금융</strong><small>YouTube 트렌드 및 참여 분석 서비스</small></span></a>
+      <nav aria-label="메인 메뉴">
+        <a href="#trends" data-nav="trends">영상 목록</a>
+        <a href="#compare" data-nav="compare">분야 비교</a>
+        <a href="#manage" data-nav="manage">관리자 모드</a>
+      </nav>
+      <div class="clock"><span class="signal"></span><span id="header-state">연결 확인</span></div>
+    </div>
+  </header>
+  <main class="frame" id="main">
+    <div class="intro">
+      <div>
+        <h1 id="page-title">수집 영상 목록</h1>
+        <p id="page-summary">제목이나 채널로 영상을 찾고, 영상별 조회수·좋아요·댓글의 시간 변화를 확인합니다.</p>
+      </div>
+      <div id="datebox" class="datebox"></div>
+    </div>
+    <div id="message" class="notice" role="status" hidden></div>
+    <div id="app"><p class="empty">화면을 준비하고 있습니다.</p></div>
+  </main>
+  <footer class="frame footer">
+    <span>음악/경제금융 YouTube 트렌드 및 참여 분석 서비스</span>
+    <span id="footer-source">1시간 단위 갱신</span>
+  </footer>
+</body>
+</html>
