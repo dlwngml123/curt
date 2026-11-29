@@ -34,7 +34,28 @@ python3 trend_monitor/app.py
 
 같은 포트에서 시연 서버가 실행 중이라면 그 서버를 종료한 뒤 시작합니다. 실제 모드로 시작하면 현재 정각 구간의 수집 기록이 없는 경우 첫 수집을 실행하고, 이후 매시 정각(한국 시간 기준)에 반복합니다. 브라우저는 1분마다 최신 저장 결과를 확인합니다. 한 번 수집하고 끝내려면 `python3 trend_monitor/app.py --once`를 실행합니다.
 
-### 장시간 운영
+### macOS 백그라운드 실행
+
+개인용 대시보드는 맥에 로그인해 있는 동안 백그라운드에서 실행할 수 있습니다. YouTube API 키를 연결한 뒤에는 맥이 깨어 있고 인터넷에 연결돼 있으면 브라우저를 닫아도 매시 정각에 수집합니다.
+
+직접 실행 중인 CURT 서버가 있다면 해당 터미널에서 먼저 종료합니다. 관리자 비밀번호를 처음 설정하는 경우에는 `python3 trend_monitor/app.py --set-admin-password`를 실행한 다음 백그라운드 서비스를 설치합니다.
+
+```sh
+python3 trend_monitor/install_macos_agent.py
+```
+
+설치 도구는 `~/Library/Application Support/CURT Trend Monitor`에 실행 파일을 복사하고, 처음 한 번 기존 로컬 키·관리자 설정·SQLite 기록을 옮겨 담습니다. 이후 실행 기록과 API 키 변경은 이 폴더의 `var`에 저장됩니다. [관리자 모드](http://127.0.0.1:8765/#manage)에서 새로 연결한 키도 다음 로그인부터 자동으로 사용합니다.
+
+서비스를 중지하거나 코드 변경을 실행본에 반영할 때는 아래 명령을 사용합니다. 중지만 하려면 첫 번째 명령을 실행합니다.
+
+```sh
+launchctl bootout "gui/$(id -u)/com.curt.trend-monitor"
+python3 trend_monitor/install_macos_agent.py
+```
+
+로그인할 때 자동 시작까지 중지하려면 위의 `bootout` 후 `~/Library/LaunchAgents/com.curt.trend-monitor.plist`를 제거합니다. 상태는 `launchctl print "gui/$(id -u)/com.curt.trend-monitor"`로 확인하며, 시작 로그와 오류는 실행 폴더의 `var/launchagent.out.log`, `var/launchagent.err.log`에 기록됩니다.
+
+### Docker로 장시간 운영
 
 Docker Compose 설정에 서버, 자동 재시작, 영구 저장 볼륨이 포함돼 있습니다. 상시 실행되는 머신에 이 폴더를 두고 해당 머신에서 `YOUTUBE_API_KEY`와 별도의 `TREND_ADMIN_TOKEN`을 환경변수로 설정한 뒤 다음을 실행합니다.
 

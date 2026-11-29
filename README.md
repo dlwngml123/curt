@@ -12,6 +12,8 @@ python3 trend_monitor/app.py
 
 [영상 목록](http://127.0.0.1:8765/)을 열면 예시 자료로 화면을 확인할 수 있습니다. 실제 자료를 수집하려면 [관리자 설정과 YouTube API 연결 방법](trend_monitor/README.md#실제-수집-시작)을 따라주세요.
 
+브라우저를 닫아도 매시 수집하려면 [macOS 백그라운드 실행](trend_monitor/README.md#macos-백그라운드-실행)을 설정하세요.
+
 ## 화면과 기능
 
 | 화면 | 확인할 수 있는 내용 |
