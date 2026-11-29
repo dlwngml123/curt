@@ -26,7 +26,7 @@ const change = (video, key) => valid(current(video)[key], previous(video)[key]) 
 const videoLink = id => /^[-_A-Za-z0-9]{11}$/.test(id) ? 'https://www.youtube.com/watch?v=' + id : '';
 const timeLabel = seconds => seconds == null ? '길이 미제공' : Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 const state = {
-  screen: 'trends', domain: 'all', sort: 'growth', query: '', range: 'all', length: 'all',
+  screen: 'trends', domain: 'all', sort: 'new', query: '', range: 'all', length: 'all',
   hashtag: 'all', validMetric: 'all', advanced: false, page: 0, selected: null, metric: 'views',
   compareMetric: 'views', adminReady: false, adminConfigured: false, reviewFilter: 'pending', reviewPage: 0, history: new Map(),
   info: null, videos: [], comparison: null, manage: null, loadError: '', chartDraw: null, manageMessage: '',
@@ -136,7 +136,7 @@ function sortedVideos() {
 
 function shell() {
   const display = {
-    trends: ['수집 영상 목록', '제목이나 채널로 영상을 찾고, 영상별 조회수·좋아요·댓글의 시간 변화를 확인합니다.'],
+    trends: ['수집 영상 목록', '최근 공개된 영상부터 보고, 영상별 조회수·좋아요·댓글의 변화를 확인합니다.'],
     compare: ['음악·경제금융 반응 비교', '같은 공개 시점과 영상 길이 조건으로 두 분야의 조회와 댓글 반응을 비교합니다.'],
     manage: ['관리자 모드', 'YouTube API 연결, 수집 실행 및 콘텐츠 검토를 관리합니다.'],
   }[state.screen];
@@ -172,7 +172,7 @@ function controls(showSort) {
   const search = '<label class="ux field u092-q"><span aria-hidden="true" class="search-mark"></span>' +
     '<input class="u092-in" type="search" id="query" aria-label="제목 또는 채널 검색" placeholder="제목 또는 채널 검색" value="' + escape(state.query) + '"></label>';
   const sort = showSort ? '<select aria-label="영상 정렬" id="sort">' +
-      (state.info.analytics ? ['growth', 'views', 'new', 'likeRate', 'commentRate', 'likeGrowth', 'commentGrowth'] : ['growth', 'views', 'new', 'likeGrowth', 'commentGrowth']).map(k => option(k, labels[k] + '순', state.sort)).join('') + '</select>'
+      (state.info.analytics ? ['new', 'growth', 'views', 'likeRate', 'commentRate', 'likeGrowth', 'commentGrowth'] : ['new', 'growth', 'views', 'likeGrowth', 'commentGrowth']).map(k => option(k, labels[k] + '순', state.sort)).join('') + '</select>'
     : '';
   return '<div class="controls"><div class="tools">' + search + sort +
     '<select aria-label="공개 시점" id="range">' +
@@ -764,7 +764,7 @@ async function refresh(force = false) {
     state.videos = videos.items;
     state.comparison = comparisonWindow(state.videos, info.refreshed);
     if (!info.analytics) {
-      if (state.sort.endsWith('Rate')) state.sort = 'growth';
+      if (state.sort.endsWith('Rate')) state.sort = 'new';
       if (state.metric.endsWith('Rate')) state.metric = 'views';
       if (state.compareMetric.endsWith('Rate')) state.compareMetric = 'views';
       if (state.validMetric.endsWith('Rate')) state.validMetric = 'all';
