@@ -315,6 +315,11 @@ function renderDetail() {
   const similarMedian = similarValues.length >= 2 ? quartile(similarValues, .5) : null;
   const now = current(v);
   const history = state.history.get(v.id);
+  const points = Array.isArray(history) ? history.map(p => ({
+    x: Math.floor(Date.parse(p.slot || p.observed_at) / hour) * hour,
+    y: pointMetric(p, state.metric),
+  })) : [];
+  const recordedCount = points.filter(p => p.y != null).length;
   const participation = participationSummary(v);
   el.innerHTML = '<div class="detail-header"><span class="detail-kicker"><span class="tag ' + v.domain + '">' + names[v.domain] + '</span> / 영상 상세</span>' +
     (uri ? '<a href="' + uri + '" target="_blank" rel="noopener noreferrer">YouTube에서 보기</a>' : '') + '</div><h2 class="detail-title">' + escape(v.title) +
@@ -327,11 +332,13 @@ function renderDetail() {
     '<div class="graph-title"><h3>시간별 반응</h3>' + segmented([
       ...Object.entries(counts), ...(state.info.analytics ? [['likeRate', labels.likeRate], ['commentRate', labels.commentRate]] : []),
     ], 'metric', state.metric, '시간별 반응 지표') + '</div>' +
-    (Array.isArray(history) && history.some(p => pointMetric(p, state.metric) != null)
+    (recordedCount
       ? '<canvas class="chart" id="history-chart" role="img" aria-label="' + labels[state.metric] + ' 1시간 단위 관측 기록" aria-describedby="history-note"></canvas>'
       : '<div class="chart-empty">' + (history === false ? '관측 기록을 가져오지 못했습니다.' : history ? '표시할 관측 기록이 없습니다.' : '관측 기록을 불러오는 중입니다.') + '</div>') +
-    '<div class="chart-note" id="history-note">한국시간 정각 기준 · 1시간당 한 점<br>' +
+    '<div class="chart-note" id="history-note">한국시간 정각 기준' +
+    (recordedCount ? ' · 수집 기록 ' + number(recordedCount) + '개' : '') + '<br>' +
     (now.observed_at ? '마지막 수집 ' + date(now.observed_at) : '아직 수집된 값이 없습니다.') +
+    (recordedCount === 1 ? '<br>다음 시간대에 수집되면 점이 하나 더 표시됩니다.' : '') +
     (state.info.analytics && now.views > 0 ? '<br>좋아요율 ' + fmtRate(rate(now, 'likes')) + ' · 댓글률 ' + fmtRate(rate(now, 'comments')) : '') + '</div>' +
     '<div class="related"><h3>비슷한 조건의 영상</h3><p class="related-caption">같은 분야 · 비슷한 길이 · 경과시간 24시간 이내 차이 · ' + group.length + '개</p>' +
     (similarMedian == null ? '' : '<p class="related-caption">' + labels[state.metric] + ' 중앙값 ' +
@@ -341,10 +348,6 @@ function renderDetail() {
       '</span></button>').join('') : '<p class="related-caption">비교 자료가 아직 충분하지 않습니다.</p>') + '</div>';
   const canvas = document.querySelector('#history-chart');
   if (canvas) {
-    const points = history.map(p => ({
-      x: Math.floor(Date.parse(p.slot || p.observed_at) / hour) * hour,
-      y: pointMetric(p, state.metric),
-    }));
     state.chartDraw = () => lineChart(canvas, points, colors[v.domain], state.metric);
     state.chartDraw();
   }
@@ -432,6 +435,7 @@ function lineChart(canvas, points, color, metric) {
   if (!c) return;
   const { ctx, left, right, bottom, y } = c;
   const x = t => left + (right - left) * position(t);
+  const radius = distance ? Math.max(2, Math.min(4.5, (right - left) * hour / distance / 3)) : 4.5;
   const parts = [];
   let segment = [];
   points.forEach((p, i) => {
@@ -452,10 +456,16 @@ function lineChart(canvas, points, color, metric) {
       ctx.lineTo(x(section.at(-1).x), bottom); ctx.lineTo(x(section[0].x), bottom); ctx.closePath();
       ctx.fillStyle = color + '17'; ctx.fill();
     }
-    ctx.fillStyle = color;
-    for (const p of section) {
-      ctx.beginPath(); ctx.arc(x(p.x), y(p.y), section.length > 40 ? 2 : 3, 0, 2 * Math.PI); ctx.fill();
-    }
+  }
+  ctx.fillStyle = color;
+  ctx.strokeStyle = '#fffefa';
+  ctx.lineWidth = 1.25;
+  for (const p of points) {
+    if (p.y == null) continue;
+    ctx.beginPath();
+    ctx.arc(x(p.x), y(p.y), radius, 0, 2 * Math.PI);
+    ctx.fill();
+    if (radius >= 3) ctx.stroke();
   }
 }
 
