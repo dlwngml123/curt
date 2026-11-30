@@ -32,7 +32,7 @@ def data():
             stamp = iso(START - timedelta(hours=length - j - 1))
             difference = int(delta * (1 - phase) / (1 - PROFILES[-2]))
             factor = max(0.03, (views - difference) / views)
-            points.append(dict(observed_at=stamp, views=round(views * factor),
+            points.append(dict(slot=stamp, observed_at=stamp, views=round(views * factor),
                                likes=round(likes * factor ** 1.12), comments=round(comments * factor ** 1.28)))
         histories[video_id] = points
         videos.append(dict(id=video_id, domain=domain, title=title, channel=channel, duration=duration,

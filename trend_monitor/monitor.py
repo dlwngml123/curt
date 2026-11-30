@@ -433,10 +433,10 @@ def video_rows(states):
 def history(video_id):
     with connect() as db:
         rows = db.execute(
-            """SELECT observed_at,views,likes,comments FROM observations
+            """SELECT slot,observed_at,views,likes,comments FROM observations
                JOIN videos ON videos.id=observations.video_id
                WHERE video_id=? AND observed_at>=? AND available=1 AND state='approved'
-               ORDER BY observed_at DESC LIMIT 168""",
+               ORDER BY slot DESC LIMIT 168""",
             (video_id, iso(utcnow() - timedelta(days=RETENTION))),
         )
         return [dict(row) for row in rows][::-1]
