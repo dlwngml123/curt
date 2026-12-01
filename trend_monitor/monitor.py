@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 ROOT = Path(__file__).resolve().parent
 DB = Path(os.environ.get("TREND_DB", ROOT / "var" / "trend.sqlite3"))
@@ -167,8 +167,22 @@ def classify(video, sources):
     return proposed, "pending", "콘텐츠 형식과 한국어 중심 여부 검토 필요"
 
 
+def pacific_date(now):
+    """미국 태평양 시간 날짜. Windows처럼 시간대 데이터가 없으면 미국 서머타임 규칙으로 계산한다."""
+    try:
+        return now.astimezone(ZoneInfo("America/Los_Angeles")).date()
+    except ZoneInfoNotFoundError:
+        now = now.astimezone(timezone.utc)
+        march = datetime(now.year, 3, 8, 10, tzinfo=timezone.utc)      # 3월 둘째 일요일 02:00 PST
+        november = datetime(now.year, 11, 1, 9, tzinfo=timezone.utc)   # 11월 첫째 일요일 02:00 PDT
+        dst_start = march + timedelta(days=(6 - march.weekday()) % 7)
+        dst_end = november + timedelta(days=(6 - november.weekday()) % 7)
+        offset = -7 if dst_start <= now < dst_end else -8
+        return (now + timedelta(hours=offset)).date()
+
+
 def quota_day():
-    return utcnow().astimezone(ZoneInfo("America/Los_Angeles")).date().isoformat()
+    return pacific_date(utcnow()).isoformat()
 
 
 class YouTubeError(Exception):

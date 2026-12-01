@@ -34,6 +34,27 @@ python3 trend_monitor/app.py
 
 같은 포트에서 시연 서버가 실행 중이라면 그 서버를 종료한 뒤 시작합니다. 실제 모드로 시작하면 현재 정각 구간의 수집 기록이 없는 경우 첫 수집을 실행하고, 이후 매시 정각(한국 시간 기준)에 반복합니다. 브라우저는 1분마다 최신 저장 결과를 확인합니다. 한 번 수집하고 끝내려면 `python3 trend_monitor/app.py --once`를 실행합니다.
 
+### Windows에서 실행
+
+Windows에서도 같은 코드로 실행합니다. `python3` 대신 `python`(또는 `py`)을 쓰고, 경로 구분자는 `\`입니다. PowerShell 기준 예시입니다.
+
+```powershell
+python trend_monitor\app.py --set-admin-password   # 처음 한 번
+python trend_monitor\app.py
+```
+
+시연 모드로 열려면 `$env:TREND_MODE="demo"`를 먼저 설정합니다. API 키는 macOS와 같이 관리자 모드에서 연결하거나, 환경변수로 넣을 수 있습니다.
+
+```powershell
+$s = Read-Host "YouTube API 키" -AsSecureString
+$env:YOUTUBE_API_KEY = [Net.NetworkCredential]::new('', $s).Password
+python trend_monitor\app.py
+```
+
+- Windows에는 macOS의 파일 소유자·권한 검사가 없어서, 저장된 키 파일은 사용자 폴더 접근 권한으로 보호됩니다. 공용 PC라면 환경변수 방식을 권장합니다.
+- 시간대 데이터(`tzdata`)가 없어도 검색 한도 날짜는 미국 서머타임 규칙으로 계산합니다.
+- PowerShell 창을 닫거나 PC가 절전 모드에 들어가면 매시 수집이 멈춥니다. 계속 실행하려면 아래 Docker 방식을 사용하세요.
+
 ### macOS 백그라운드 실행
 
 개인용 대시보드는 맥에 로그인해 있는 동안 백그라운드에서 실행할 수 있습니다. YouTube API 키를 연결한 뒤에는 맥이 깨어 있고 인터넷에 연결돼 있으면 브라우저를 닫아도 매시 정각에 수집합니다.

@@ -23,6 +23,11 @@ import demo
 import monitor
 
 STATIC = monitor.ROOT / "static"
+POSIX = os.name == "posix"
+# Windows 레지스트리 설정에 따라 .js가 text/plain으로 판별되면 nosniff 때문에 화면이 뜨지 않는다.
+CONTENT_TYPES = {".html": "text/html", ".js": "text/javascript", ".css": "text/css",
+                 ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png",
+                 ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".ico": "image/x-icon"}
 ENV_KEY = os.environ.get("YOUTUBE_API_KEY", "").strip()
 KEY = ENV_KEY
 KEY_FILE = monitor.DB.with_name("youtube-api-key")
@@ -49,14 +54,15 @@ def password_digest(password, salt):
 def save_private_file(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_suffix("." + secrets.token_hex(8) + ".tmp")
-    with os.fdopen(os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as out:
-        try:
+    try:
+        with os.fdopen(os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as out:
             out.write(text)
             out.flush()
             os.fsync(out.fileno())
-            temp.replace(path)
-        finally:
-            temp.unlink(missing_ok=True)
+        # Windows는 열린 파일의 이름을 바꿀 수 없으므로 닫은 뒤 교체한다.
+        temp.replace(path)
+    finally:
+        temp.unlink(missing_ok=True)
 
 
 def save_admin_password(password):
@@ -67,10 +73,18 @@ def save_admin_password(password):
 
 def load_local_key():
     try:
-        fd = os.open(KEY_FILE, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        if POSIX:
+            fd = os.open(KEY_FILE, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        else:
+            # Windows에는 O_NOFOLLOW·소유자 uid·권한 비트가 없다. 링크만 거부하고 사용자 폴더 권한에 맡긴다.
+            if KEY_FILE.is_symlink():
+                LOG.warning("저장된 API 키 파일의 접근 권한을 확인하세요.")
+                return ""
+            fd = os.open(KEY_FILE, os.O_RDONLY)
         with os.fdopen(fd, "r", encoding="ascii") as source:
             metadata = os.fstat(source.fileno())
-            if not stat.S_ISREG(metadata.st_mode) or metadata.st_mode & 0o077 or metadata.st_uid != os.getuid():
+            if not stat.S_ISREG(metadata.st_mode) or (
+                    POSIX and (metadata.st_mode & 0o077 or metadata.st_uid != os.getuid())):
                 LOG.warning("저장된 API 키 파일의 접근 권한을 확인하세요.")
                 return ""
             candidate = source.read(130).strip()
@@ -87,7 +101,7 @@ def load_local_key():
 def load_admin_password():
     if ADMIN or not ADMIN_FILE.is_file():
         return None
-    credentials = json.loads(ADMIN_FILE.read_text())
+    credentials = json.loads(ADMIN_FILE.read_text(encoding="utf-8"))
     return bytes.fromhex(credentials["salt"]), bytes.fromhex(credentials["digest"])
 
 
@@ -238,7 +252,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.json({"error": "페이지를 찾을 수 없습니다."}, HTTPStatus.NOT_FOUND)
         if not asset.resolve().is_relative_to(STATIC) or not asset.is_file():
             return self.send(HTTPStatus.NOT_FOUND, b"Not found", "text/plain")
-        kind = mimetypes.guess_type(asset)[0] or "application/octet-stream"
+        kind = CONTENT_TYPES.get(asset.suffix.lower()) or mimetypes.guess_type(asset)[0] or "application/octet-stream"
         if kind.startswith("text/") or kind in ("application/javascript",):
             kind += "; charset=utf-8"
         return self.send(HTTPStatus.OK, asset.read_bytes(), kind)
